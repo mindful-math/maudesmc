@@ -26,6 +26,7 @@
 #ifndef _SMT_Info_hh_
 #define _SMT_Info_hh_
 #include <map>
+#include <vector>
 
 class SMT_Info
 {
@@ -39,6 +40,7 @@ public:
       SET = 3,
       ARRAY = 4,
       SEQUENCE = 5,
+      DATATYPE = 6,
     };
 
   SMT_Info();
@@ -63,6 +65,10 @@ public:
 
   void setSeqElementSort(const Sort* seqSort, const Sort* elementSort);
   const Sort* getSeqElementSort(const Sort* seqSort) const;
+  void setDatatypeConstructor(const Sort* sort, Symbol* symbol);
+  Symbol* getDatatypeConstructor(const Sort* sort) const;
+  void setDatatypeSelector(const Sort* sort, Symbol* symbol);
+  const std::vector<Symbol*>& getDatatypeSelectors(const Sort* sort) const;
   
  private:
   typedef map<int, SMT_Type> SortIndexToSMT_TypeMap;
@@ -71,6 +77,8 @@ public:
   typedef map<int, const Sort*> ArrayIndexSortMap;
   typedef map<int, const Sort*> ArrayValueSortMap;
   typedef map<int, const Sort*> SeqElementSortMap;
+  typedef map<int, Symbol*> DatatypeConstructorMap;
+  typedef map<int, std::vector<Symbol*> > DatatypeSelectorMap;
 
   SortIndexToSMT_TypeMap typeMap;
   EqualityOperatorMap equalityOperatorMap;
@@ -78,6 +86,8 @@ public:
   ArrayIndexSortMap arrayIndexSortMap;
   ArrayValueSortMap arrayValueSortMap;
   SeqElementSortMap seqElementSortMap;
+  DatatypeConstructorMap datatypeConstructorMap;
+  DatatypeSelectorMap datatypeSelectorMap;
   Symbol* conjunctionOperator;
   Symbol* trueSymbol;
 };
@@ -163,6 +173,33 @@ SMT_Info::getSeqElementSort(const Sort* seqSort) const
 {
   SeqElementSortMap::const_iterator i = seqElementSortMap.find(seqSort->getIndexWithinModule());
   return (i == seqElementSortMap.end()) ? 0 : i->second;
+}
+
+inline void
+SMT_Info::setDatatypeConstructor(const Sort* sort, Symbol* symbol)
+{
+  datatypeConstructorMap[sort->getIndexWithinModule()] = symbol;
+}
+
+inline Symbol*
+SMT_Info::getDatatypeConstructor(const Sort* sort) const
+{
+  DatatypeConstructorMap::const_iterator i = datatypeConstructorMap.find(sort->getIndexWithinModule());
+  return (i == datatypeConstructorMap.end()) ? 0 : i->second;
+}
+
+inline void
+SMT_Info::setDatatypeSelector(const Sort* sort, Symbol* symbol)
+{
+  datatypeSelectorMap[sort->getIndexWithinModule()].push_back(symbol);
+}
+
+inline const std::vector<Symbol*>&
+SMT_Info::getDatatypeSelectors(const Sort* sort) const
+{
+  static const std::vector<Symbol*> empty;
+  DatatypeSelectorMap::const_iterator i = datatypeSelectorMap.find(sort->getIndexWithinModule());
+  return (i == datatypeSelectorMap.end()) ? empty : i->second;
 }
 
 inline void

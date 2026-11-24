@@ -136,6 +136,9 @@ const char* SMT_Symbol::operatorNames[] =
     "seqReverse",
     "seqPrefix",
     "seqSuffix",
+    "datatypeConstructor",
+    "datatypeSelector",
+    "datatypeUpdater",
     0
   };
 
@@ -151,6 +154,21 @@ SMT_Symbol::attachData(const Vector<Sort*>& opDeclaration,
 		       const Vector<const char*>& data)
 {
   const char* opName = data[0];
+  if (strcmp(opName, "datatypeConstructor") == 0)
+    {
+      op = DATATYPE_CONSTRUCTOR;
+      return true;
+    }
+  if (strcmp(opName, "datatypeSelector") == 0)
+    {
+      op = DATATYPE_SELECTOR;
+      return true;
+    }
+  if (strcmp(opName, "datatypeUpdater") == 0)
+    {
+      op = DATATYPE_UPDATER;
+      return true;
+    }
   if (strcmp(opName, "-") == 0)
     {
       op = (arity() == 1) ? UNARY_MINUS : MINUS;
@@ -400,6 +418,24 @@ SMT_Symbol::fillOutSMT_Info(SMT_Info& info)
           {
             const Vector<Sort*>& domainAndRange = getOpDeclarations()[0].getDomainAndRange();
             info.setType(domainAndRange[0], SMT_Info::SEQUENCE);
+          }
+        break;
+      }
+    case DATATYPE_CONSTRUCTOR:
+      {
+        info.setType(getRangeSort(), SMT_Info::DATATYPE);
+        info.setDatatypeConstructor(getRangeSort(), this);
+        break;
+      }
+    case DATATYPE_SELECTOR:
+    case DATATYPE_UPDATER:
+      {
+        if (getOpDeclarations().length() > 0)
+          {
+            const Vector<Sort*>& domainAndRange = getOpDeclarations()[0].getDomainAndRange();
+            info.setType(domainAndRange[0], SMT_Info::DATATYPE);
+            if (op == DATATYPE_SELECTOR)
+              info.setDatatypeSelector(domainAndRange[0], this);
           }
         break;
       }

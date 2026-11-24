@@ -1,0 +1,16 @@
+==========================================
+check in TEST-DATATYPE : S1 === update-SystemState-receipts(S,
+    seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R))) .
+Result from sat solver is: sat
+==========================================
+check in TEST-DATATYPE : sel-SystemState-receipts(update-SystemState-receipts(
+    S, seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R)))) ===
+    seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R)) .
+Result from sat solver is: sat
+==========================================
+check in TEST-DATATYPE : not sel-SystemState-receipts(
+    update-SystemState-receipts(S, seqConcat-Receipt(sel-SystemState-receipts(
+    S), seqUnit-Receipt(R)))) === seqConcat-Receipt(sel-SystemState-receipts(
+    S), seqUnit-Receipt(R)) .
+Result from sat solver is: unsat
+Bye.

@@ -113,6 +113,11 @@ public:
       SEQ_REVERSE,
       SEQ_PREFIX,
       SEQ_SUFFIX,
+      // Generated algebraic datatye ops
+      // Their concrete record and field names stay in the Maude signature
+      DATATYPE_CONSTRUCTOR,
+      DATATYPE_SELECTOR,
+      DATATYPE_UPDATER,
     };
 
   SMT_Symbol(int id, int arity);

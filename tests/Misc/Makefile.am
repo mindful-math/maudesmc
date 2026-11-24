@@ -32,6 +32,7 @@ TESTS = \
 	smtSetTest \
 	smtArrayTest \
 	smtSequenceTest \
+	smtDataTypeTest \
 	narrow \
 	narrow2 \
 	continue \
@@ -83,6 +84,7 @@ MAUDE_FILES = \
 	smtTest.maude \
 	smtArrayTest.maude \
 	smtSequenceTest.maude \
+	smtDataTypeTest.maude \
 	smtSetTest.maude \
 	narrow.maude \
 	narrow2.maude \
@@ -134,6 +136,7 @@ RESULT_FILES = \
 	sreduce.expected \
 	smtArrayTest.expected \
 	smtSequenceTest.expected \
+	smtDataTypeTest.expected \
 	smtTest.expected \
 	smtSetTest.expected \
 	narrow.expected \

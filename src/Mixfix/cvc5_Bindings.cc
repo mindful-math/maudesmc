@@ -70,6 +70,7 @@ VariableGenerator::VariableGenerator(const SMT_Info& smtInfo)
 VariableGenerator::~VariableGenerator()
 {
   variableMap.clear();  // need to get rid of cvc5::Term objects before the attribute termManager is destroyed
+  datatypeSortMap.clear();  // cvc5::Sort instances likewise belong to termManager
 }
 
 VariableGenerator::Result
@@ -241,6 +242,7 @@ VariableGenerator::makeVariable(VariableDagNode* v)
     case SMT_Info::SET:
     case SMT_Info::ARRAY:
     case SMT_Info::SEQUENCE:
+    case SMT_Info::DATATYPE:
       {
 	type = getSmtSort(sort);
 	if (type.isNull())
@@ -352,9 +354,88 @@ VariableGenerator::getSmtSort(const Sort* sort)
 	  return cvc5::Sort();
 	return termManager.mkSequenceSort(e);
       }
+    case SMT_Info::DATATYPE:
+      return makeDatatypeSort(sort);
     default:
       return cvc5::Sort();
     }
+}
+
+cvc5::Sort
+VariableGenerator::makeDatatypeSort(const Sort* sort)
+{
+  int index = sort->getIndexWithinModule();
+  std::map<int, cvc5::Sort>::const_iterator cached = datatypeSortMap.find(index);
+  if (cached != datatypeSortMap.end())
+    return cached->second;
+
+  // CVC5 requires one declaration group for recursive and mutually recursive datatypes
+  // Collect the unbuilt reachable record sorts first; a field may
+  // be a record directly or a sequence whose element is a record
+  std::vector<const Sort*> sorts;
+  auto enqueue = [this, &sorts](const Sort* candidate)
+    {
+      if (candidate == 0 || smtInfo.getType(candidate) != SMT_Info::DATATYPE ||
+          datatypeSortMap.find(candidate->getIndexWithinModule()) != datatypeSortMap.end())
+        return;
+      for (const Sort* known : sorts)
+        if (known == candidate)
+          return;
+      sorts.push_back(candidate);
+    };
+  enqueue(sort);
+  for (size_t i = 0; i < sorts.size(); ++i)
+    {
+      for (Symbol* selector : smtInfo.getDatatypeSelectors(sorts[i]))
+        {
+          const Vector<Sort*>& signature = selector->getOpDeclarations()[0].getDomainAndRange();
+          const Sort* fieldSort = signature[1];
+          enqueue(fieldSort);
+          if (smtInfo.getType(fieldSort) == SMT_Info::SEQUENCE)
+            enqueue(smtInfo.getSeqElementSort(fieldSort));
+        }
+    }
+
+  std::vector<cvc5::DatatypeDecl> declarations;
+  declarations.reserve(sorts.size());
+  for (const Sort* recordSort : sorts)
+    {
+      Symbol* constructor = smtInfo.getDatatypeConstructor(recordSort);
+      if (constructor == 0)
+        return cvc5::Sort();
+      cvc5::DatatypeDecl declaration = termManager.mkDatatypeDecl(Token::name(recordSort->id()));
+      cvc5::DatatypeConstructorDecl ctor = termManager.mkDatatypeConstructorDecl(Token::name(constructor->id()));
+      for (Symbol* selector : smtInfo.getDatatypeSelectors(recordSort))
+        {
+          const Vector<Sort*>& signature = selector->getOpDeclarations()[0].getDomainAndRange();
+          const Sort* fieldSort = signature[1];
+          cvc5::Sort cvcFieldSort;
+          if (smtInfo.getType(fieldSort) == SMT_Info::DATATYPE &&
+              datatypeSortMap.find(fieldSort->getIndexWithinModule()) == datatypeSortMap.end())
+            cvcFieldSort = termManager.mkUnresolvedDatatypeSort(Token::name(fieldSort->id()));
+          else if (smtInfo.getType(fieldSort) == SMT_Info::SEQUENCE)
+            {
+              const Sort* elementSort = smtInfo.getSeqElementSort(fieldSort);
+              if (elementSort != 0 && smtInfo.getType(elementSort) == SMT_Info::DATATYPE &&
+                  datatypeSortMap.find(elementSort->getIndexWithinModule()) == datatypeSortMap.end())
+                cvcFieldSort = termManager.mkSequenceSort(
+                  termManager.mkUnresolvedDatatypeSort(Token::name(elementSort->id())));
+              else
+                cvcFieldSort = getSmtSort(fieldSort);
+            }
+          else
+            cvcFieldSort = getSmtSort(fieldSort);
+          if (cvcFieldSort.isNull())
+            return cvc5::Sort();
+          ctor.addSelector(Token::name(selector->id()), cvcFieldSort);
+        }
+      declaration.addConstructor(ctor);
+      declarations.push_back(declaration);
+    }
+  std::vector<cvc5::Sort> built = termManager.mkDatatypeSorts(declarations);
+  for (size_t i = 0; i < sorts.size(); ++i)
+    datatypeSortMap[sorts[i]->getIndexWithinModule()] = built[i];
+  return datatypeSortMap[index];
 }
 
 cvc5::Term
@@ -705,6 +786,29 @@ VariableGenerator::dagToCvc5(DagNode* dag)
 	case SMT_Symbol::SEQ_SUFFIX:
 	  {
 	    return termManager.mkTerm(kind::SEQ_SUFFIX, exprs);
+	  }
+	case SMT_Symbol::DATATYPE_CONSTRUCTOR:
+	  {
+	    cvc5::Sort recordSort = getSmtSort(s->getRangeSort());
+	    if (recordSort.isNull()) goto fail;
+	    cvc5::Term constructor = recordSort.getDatatype()[0].getTerm();
+	    exprs.insert(exprs.begin(), constructor);
+	    return termManager.mkTerm(kind::APPLY_CONSTRUCTOR, exprs);
+	  }
+	case SMT_Symbol::DATATYPE_SELECTOR:
+	  {
+	    cvc5::Datatype datatype = exprs[0].getSort().getDatatype();
+	    cvc5::Term selector = datatype[0].getSelector(Token::name(s->id())).getTerm();
+	    return termManager.mkTerm(kind::APPLY_SELECTOR, {selector, exprs[0]});
+	  }
+	case SMT_Symbol::DATATYPE_UPDATER:
+	  {
+	    std::string name(Token::name(s->id()));
+	    if (name.rfind("update-", 0) != 0) goto fail;
+	    name.replace(0, 7, "sel-");
+	    cvc5::Datatype datatype = exprs[0].getSort().getDatatype();
+	    cvc5::Term updater = datatype[0].getSelector(name).getUpdaterTerm();
+	    return termManager.mkTerm(kind::APPLY_UPDATER, {updater, exprs[0], exprs[1]});
 	  }
 
 	}

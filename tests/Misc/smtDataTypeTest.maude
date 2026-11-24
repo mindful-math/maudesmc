@@ -1,0 +1,53 @@
+set show timing off .
+load smt
+
+*** Test a record containing a sequence of records.
+fmod BARDOT-RECEIPT-DATATYPES is
+  pr REAL-INTEGER .
+  sort BardotRecord_Receipt BardotRecord_SystemState BardotSequence_Receipt .
+  op mk-Receipt : Integer -> BardotRecord_Receipt
+    [ctor special (id-hook SMT_Symbol (datatypeConstructor))] .
+  op sel-Receipt-receipt : BardotRecord_Receipt -> Integer
+    [special (id-hook SMT_Symbol (datatypeSelector))] .
+  op update-Receipt-receipt : BardotRecord_Receipt Integer -> BardotRecord_Receipt
+    [special (id-hook SMT_Symbol (datatypeUpdater))] .
+  op mk-SystemState : BardotSequence_Receipt -> BardotRecord_SystemState
+    [ctor special (id-hook SMT_Symbol (datatypeConstructor))] .
+  op sel-SystemState-receipts : BardotRecord_SystemState -> BardotSequence_Receipt
+    [special (id-hook SMT_Symbol (datatypeSelector))] .
+  op update-SystemState-receipts : BardotRecord_SystemState BardotSequence_Receipt
+    -> BardotRecord_SystemState [special (id-hook SMT_Symbol (datatypeUpdater))] .
+  op seqUnit-Receipt : BardotRecord_Receipt -> BardotSequence_Receipt
+    [special (id-hook SMT_Symbol (seqUnit))] .
+  op seqConcat-Receipt : BardotSequence_Receipt BardotSequence_Receipt
+    -> BardotSequence_Receipt [special (id-hook SMT_Symbol (seqConcat))] .
+  op _===_ : BardotSequence_Receipt BardotSequence_Receipt -> Boolean
+    [gather (e E) prec 51 special (id-hook SMT_Symbol (===))] .
+  op _===_ : BardotRecord_Receipt BardotRecord_Receipt -> Boolean
+    [gather (e E) prec 51 special (id-hook SMT_Symbol (===))] .
+  op _===_ : BardotRecord_SystemState BardotRecord_SystemState -> Boolean
+    [gather (e E) prec 51 special (id-hook SMT_Symbol (===))] .
+endfm
+
+fmod TEST-DATATYPE is
+  pr BARDOT-RECEIPT-DATATYPES .
+  vars S S1 : BardotRecord_SystemState .
+  var R : BardotRecord_Receipt .
+endfm
+
+*** Append a receipt.
+check in TEST-DATATYPE :
+  S1 === update-SystemState-receipts(
+    S, seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R))) .
+
+*** Read back the updated field.
+check in TEST-DATATYPE :
+  sel-SystemState-receipts(update-SystemState-receipts(
+    S, seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R))))
+  === seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R)) .
+
+*** Negating the update law must be unsatisfiable.
+check in TEST-DATATYPE :
+  not (sel-SystemState-receipts(update-SystemState-receipts(
+    S, seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R))))
+  === seqConcat-Receipt(sel-SystemState-receipts(S), seqUnit-Receipt(R))) .
