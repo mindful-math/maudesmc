@@ -66,6 +66,7 @@ public:
   void setSeqElementSort(const Sort* seqSort, const Sort* elementSort);
   const Sort* getSeqElementSort(const Sort* seqSort) const;
   void setDatatypeConstructor(const Sort* sort, Symbol* symbol);
+  const std::vector<Symbol*>& getDatatypeConstructors(const Sort* sort) const;
   Symbol* getDatatypeConstructor(const Sort* sort) const;
   void setDatatypeSelector(const Sort* sort, Symbol* symbol);
   const std::vector<Symbol*>& getDatatypeSelectors(const Sort* sort) const;
@@ -77,7 +78,7 @@ public:
   typedef map<int, const Sort*> ArrayIndexSortMap;
   typedef map<int, const Sort*> ArrayValueSortMap;
   typedef map<int, const Sort*> SeqElementSortMap;
-  typedef map<int, Symbol*> DatatypeConstructorMap;
+  typedef map<int, std::vector<Symbol*> > DatatypeConstructorMap;
   typedef map<int, std::vector<Symbol*> > DatatypeSelectorMap;
 
   SortIndexToSMT_TypeMap typeMap;
@@ -178,20 +179,32 @@ SMT_Info::getSeqElementSort(const Sort* seqSort) const
 inline void
 SMT_Info::setDatatypeConstructor(const Sort* sort, Symbol* symbol)
 {
-  datatypeConstructorMap[sort->getIndexWithinModule()] = symbol;
+  std::vector<Symbol*>& constructors = datatypeConstructorMap[sort->getIndexWithinModule()];
+  for (Symbol* known : constructors)
+    if (known == symbol)
+      return;
+  constructors.push_back(symbol);
 }
 
-inline Symbol*
-SMT_Info::getDatatypeConstructor(const Sort* sort) const
+inline const std::vector<Symbol*>&
+SMT_Info::getDatatypeConstructors(const Sort* sort) const
 {
+  static const std::vector<Symbol*> empty;
   DatatypeConstructorMap::const_iterator i = datatypeConstructorMap.find(sort->getIndexWithinModule());
-  return (i == datatypeConstructorMap.end()) ? 0 : i->second;
+  return (i == datatypeConstructorMap.end()) ? empty : i->second;
 }
 
 inline void
 SMT_Info::setDatatypeSelector(const Sort* sort, Symbol* symbol)
 {
   datatypeSelectorMap[sort->getIndexWithinModule()].push_back(symbol);
+}
+
+inline Symbol*
+SMT_Info::getDatatypeConstructor(const Sort* sort) const
+{
+  const std::vector<Symbol*>& constructors = getDatatypeConstructors(sort);
+  return constructors.size() == 1 ? constructors[0] : 0;
 }
 
 inline const std::vector<Symbol*>&

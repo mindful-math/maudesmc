@@ -48,4 +48,12 @@ Result from sat solver is: sat
 ==========================================
 check in TEST-ARRAY : arraySelect(arrayStore(AR, I, R), I) === S and R =/== S .
 Result from sat solver is: unsat
+==========================================
+check in TEST-ARRAY : setCardinality(setInsert(X, setSingleton(Y))) === (
+    2).Integer and X =/== Y .
+Result from sat solver is: sat
+==========================================
+check in TEST-ARRAY : setCardinality(setInsert(X, setSingleton(Y))) === (
+    2).Integer and X === Y .
+Result from sat solver is: unsat
 Bye.

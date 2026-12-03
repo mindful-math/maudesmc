@@ -69,6 +69,10 @@ private:
 
   VariableMap variableMap;
   std::map<int, cvc5::Sort> datatypeSortMap;
+  std::map<Symbol*, cvc5::Term> datatypeConstructorTerms;
+  std::map<Symbol*, cvc5::Term> datatypeTesterTerms;
+  std::map<Symbol*, cvc5::Term> datatypeSelectorTerms;
+  std::map<Symbol*, cvc5::Term> datatypeUpdaterTerms;
   int pushCount;
   bool hasAssertions;
   //

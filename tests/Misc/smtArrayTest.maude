@@ -5,6 +5,7 @@ load smt
 
 fmod TEST-ARRAY is
   protecting SMT-ARRAYS .
+  protecting SMT-SET .
   protecting META-LEVEL .
   vars I J : Integer .
   vars X Y : Integer .
@@ -23,7 +24,6 @@ check in TEST-ARRAY : arraySelect(arrayStore(arrayStore(A, I, X), I, Y), I) === 
 check in TEST-ARRAY : arraySelect(arrayStore(A, I, X), I) === Y and X =/== Y .
 
 *** Range equality is inclusive and requires cvc5's experimental array support
-*** TODO: we can drop support for this, but it seems somewhat useful
 check in TEST-ARRAY : equalRange(A, A, I, J) .
 check in TEST-ARRAY : equalRange(arrayStore(A, I, X), A, I, I)
                     and X =/== arraySelect(A, I) .
@@ -39,3 +39,7 @@ check in TEST-ARRAY : A === (B ? A1 : A2) and not B and A === A2 .
 
 *** A second element sort verifies that array variables are not hard-wired to Int
 check in TEST-ARRAY : arraySelect(arrayStore(AR, I, R), I) === S and R =/== S .
+
+*** Declaring arrays must not make independent set-cardinality queries incomplete.
+check in TEST-ARRAY : setCardinality(setInsert(X, setSingleton(Y))) === 2 and X =/== Y .
+check in TEST-ARRAY : setCardinality(setInsert(X, setSingleton(Y))) === 2 and X === Y .

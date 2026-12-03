@@ -33,6 +33,7 @@ TESTS = \
 	smtArrayTest \
 	smtSequenceTest \
 	smtDataTypeTest \
+	smtAlgebraicDataTypeTest \
 	narrow \
 	narrow2 \
 	continue \
@@ -85,6 +86,7 @@ MAUDE_FILES = \
 	smtArrayTest.maude \
 	smtSequenceTest.maude \
 	smtDataTypeTest.maude \
+	smtAlgebraicDataTypeTest.maude \
 	smtSetTest.maude \
 	narrow.maude \
 	narrow2.maude \
@@ -137,6 +139,7 @@ RESULT_FILES = \
 	smtArrayTest.expected \
 	smtSequenceTest.expected \
 	smtDataTypeTest.expected \
+	smtAlgebraicDataTypeTest.expected \
 	smtTest.expected \
 	smtSetTest.expected \
 	narrow.expected \
